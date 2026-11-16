@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Pipeline Dashboard</title>
+<meta name="description" content="Data Automation Engineer portfolio project: a real-time dashboard fed by an n8n workflow that extracts, cleans, transforms and analyzes ad and CRM data.">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink: #0d0d0d;
+  --bg: #f4f1eb;
+  --card: #ffffff;
+  --border: #e2ddd6;
+  --muted: #6b6a66;
+  --text-secondary: #52514e;
+  --accent: #1a6bff;
+  --accent2: #00c896;
+  --grid: #ecebe8;
+  --series-meta: #2a78d6;
+  --series-google: #eb6834;
+  --series-organic: #1baf7a;
+  --series-spend: #6250d6;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --code-bg: #15171c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
+a { color: var(--accent); }
+button, select, input { font: inherit; }
+
+/* Top bar */
+.topbar { position: sticky; top: 0; z-index: 50; background: rgba(244,241,235,.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.topbar-inner { max-width: 1280px; margin: 0 auto; padding: .75rem 1.5rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.back { font-family: 'Syne', sans-serif; font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -.02em; }
+.back span { color: var(--accent); }
+.controls { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.status-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border-radius: 999px; font-size: .8rem; font-weight: 700; border: 1px solid var(--border); background: var(--card); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status-pill.live .status-dot { background: var(--good); box-shadow: 0 0 0 0 rgba(12,163,12,.5); animation: pulse 1.6s infinite; }
+.status-pill.demo .status-dot { background: var(--accent); animation: pulse-blue 1.6s infinite; }
+.status-pill.fallback .status-dot { background: var(--warning); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(12,163,12,.5); } 70% { box-shadow: 0 0 0 8px rgba(12,163,12,0); } 100% { box-shadow: 0 0 0 0 rgba(12,163,12,0); } }
+@keyframes pulse-blue { 0% { box-shadow: 0 0 0 0 rgba(26,107,255,.45); } 70% { box-shadow: 0 0 0 8px rgba(26,107,255,0); } 100% { box-shadow: 0 0 0 0 rgba(26,107,255,0); } }
+.btn { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--ink); cursor: pointer; font-size: .85rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.primary:hover { background: #2a2a2a; }
+.select { padding: .38rem .5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font-size: .85rem; }
+.updated { font-size: .78rem; color: var(--muted); }
+
+main { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+.hero { padding: 1.5rem 0 1.25rem; display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; align-items: end; }
+.kicker { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: .5rem; }
+h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: -.03em; line-height: 1.05; }
+.hero p { color: var(--text-secondary); margin-top: .75rem; max-width: 62ch; }
+.hero-note { font-size: .8rem; color: var(--muted); margin-top: .5rem; }
+.scenario { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem; font-size: .88rem; color: var(--text-secondary); }
+.scenario strong { color: var(--ink); }
+.scenario ul { list-style: none; margin-top: .5rem; display: grid; gap: .35rem; }
+.scenario li { display: flex; gap: .5rem; }
+.scenario i { color: var(--accent); width: 16px; margin-top: .2rem; }
+
+h2 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 2rem 0 .8rem; flex-wrap: wrap; }
+.section-title h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+.section-title p { color: var(--muted); font-size: .85rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.2rem; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-bottom: .75rem; flex-wrap: wrap; }
+.card-sub { font-size: .8rem; color: var(--muted); }
+
+/* Connect panel */
+.connect { display: none; margin-top: 1rem; }
+.connect.open { display: block; }
+.connect-row { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.connect input { flex: 1 1 320px; padding: .55rem .7rem; border-radius: 8px; border: 1px solid var(--border); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
+.connect-msg { font-size: .82rem; margin-top: .5rem; color: var(--text-secondary); }
+.connect-msg.err { color: var(--critical); }
+.connect-msg.ok { color: var(--good); }
+
+/* Pipeline stages */
+.pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.25rem; position: relative; }
+.stage { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: .9rem 1rem; position: relative; transition: border-color .25s, box-shadow .25s; min-width: 0; }
+.stage:not(:last-child)::after { content: '\f054'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; right: -1rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .7rem; }
+.stage.running { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,107,255,.12); }
+.stage.done .stage-icon { background: rgba(0,200,150,.12); color: #008f6b; }
+.stage-top { display: flex; align-items: center; gap: .6rem; }
+.stage-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(26,107,255,.1); color: var(--accent); font-size: .85rem; flex-shrink: 0; transition: background .25s, color .25s; }
+.stage-name { font-family: 'Syne', sans-serif; font-weight: 700; }
+.stage-rows { font-size: 1.35rem; font-weight: 700; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.stage-detail { font-size: .78rem; color: var(--muted); }
+.stage-ms { position: absolute; top: .8rem; right: .9rem; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+.kpi-label { font-size: .78rem; color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: .4rem; }
+.kpi-value { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.65rem; letter-spacing: -.02em; margin-top: .2rem; font-variant-numeric: tabular-nums; }
+.kpi-delta { font-size: .76rem; color: var(--muted); margin-top: .1rem; min-height: 1.2em; }
+.kpi-delta.up { color: #0a7d0a; }
+.kpi-delta.down { color: var(--critical); }
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { background: rgba(26,107,255,.12); } 100% { background: transparent; } }
+
+.grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1rem; }
+.grid-2b { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.chart-box { position: relative; height: 260px; }
+.chart-box.sm { height: 200px; }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+details.table-view { margin-top: .6rem; font-size: .82rem; }
+details.table-view summary { cursor: pointer; color: var(--muted); }
+
+/* Channels */
+.channel-row { display: grid; grid-template-columns: 110px 1fr; gap: .75rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--grid); }
+.channel-row:last-child { border-bottom: 0; }
+.channel-name { font-weight: 500; font-size: .88rem; display: flex; align-items: center; gap: .45rem; }
+.bar-track { height: 12px; position: relative; }
+.bar-fill { height: 12px; border-radius: 0 4px 4px 0; transition: width .6s ease; max-width: calc(100% - 3rem); }
+.bar-wrap { display: flex; align-items: center; gap: .5rem; }
+.bar-val { font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.channel-meta { grid-column: 2; font-size: .76rem; color: var(--muted); margin-top: -.15rem; }
+
+/* Funnel */
+.funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.funnel-step { background: #f7f6f3; border-radius: 10px; padding: .7rem .8rem; position: relative; }
+.funnel-step .v { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.funnel-step .l { font-size: .76rem; color: var(--muted); }
+.funnel-rate { font-size: .74rem; color: var(--text-secondary); margin-top: .25rem; }
+.funnel-rate i { color: var(--muted); font-size: .65rem; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+#campTable { min-width: 560px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: .76rem; padding: .5rem .6rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--ink); }
+td { padding: .55rem .6rem; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.camp-name { font-weight: 500; }
+.camp-client { font-size: .74rem; color: var(--muted); }
+.flag { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
+.flag i { font-size: .8rem; }
+.flag.good i { color: var(--good); }
+.flag.warning i { color: #c98500; }
+.flag.critical i { color: var(--critical); }
+
+/* Quality */
+.score { display: flex; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+.score-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.2rem; letter-spacing: -.03em; }
+.score-bar { flex: 1; height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.score-bar div { height: 100%; background: var(--good); border-radius: 4px; transition: width .6s; }
+.rules { list-style: none; display: grid; gap: .1rem; }
+.rules li { display: flex; justify-content: space-between; gap: .75rem; padding: .4rem 0; border-bottom: 1px solid var(--grid); font-size: .84rem; }
+.rules li span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rules .r-label { display: flex; gap: .5rem; align-items: baseline; }
+.rules .r-label i { color: var(--muted); width: 14px; font-size: .78rem; }
+.sample { border: 1px solid var(--grid); border-radius: 10px; padding: .7rem .8rem; margin-bottom: .6rem; font-size: .8rem; display: grid; grid-template-columns: 1fr auto 1fr; gap: .75rem; align-items: start; }
+.sample pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; white-space: pre-wrap; word-break: break-all; color: var(--text-secondary); }
+.sample .arrow { color: var(--muted); padding-top: 1.2rem; }
+.sample h4 { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-bottom: .25rem; }
+.issues { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.issue { font-size: .68rem; background: #fdf3e7; color: #8a4b0f; padding: .1rem .45rem; border-radius: 999px; }
+.removed { color: var(--critical); font-weight: 700; font-size: .8rem; }
+
+/* Feed & insights */
+.feed { list-style: none; max-height: 380px; overflow: auto; }
+.feed li { display: flex; gap: .7rem; padding: .55rem .25rem; border-bottom: 1px solid var(--grid); align-items: flex-start; border-radius: 6px; }
+.feed .who { font-weight: 500; font-size: .86rem; }
+.feed .what { font-size: .76rem; color: var(--muted); }
+.feed .when { margin-left: auto; font-size: .74rem; color: var(--muted); white-space: nowrap; text-align: right; }
+.booked-tag { display: inline-flex; align-items: center; gap: .25rem; font-size: .7rem; color: var(--text-secondary); }
+.booked-tag i { color: var(--good); }
+.insights { list-style: none; display: grid; gap: .55rem; }
+.insights li { display: flex; gap: .65rem; font-size: .86rem; padding: .65rem .75rem; background: #f7f6f3; border-radius: 10px; color: var(--text-secondary); }
+.insights i { margin-top: .2rem; }
+.insights .good i { color: var(--good); }
+.insights .warning i { color: #c98500; }
+.insights .critical i { color: var(--critical); }
+.insights .info i { color: var(--accent); }
+.lvl { font-weight: 700; color: var(--ink); margin-right: .25rem; }
+
+/* Run log */
+.runlog td, .runlog th { padding: .35rem .5rem; font-size: .78rem; }
+
+/* n8n section */
+.flow { display: flex; align-items: center; gap: .5rem; overflow-x: auto; padding: .5rem 0 1.25rem; margin-bottom: .5rem; border-bottom: 1px solid var(--grid); }
+.flow-col { display: grid; gap: .5rem; }
+.n8n-node { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: .55rem .7rem; font-size: .8rem; display: flex; align-items: center; gap: .5rem; white-space: nowrap; box-shadow: 0 1px 0 rgba(0,0,0,.03); }
+.n8n-node i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; font-size: .78rem; background: rgba(26,107,255,.1); color: var(--accent); }
+.n8n-node.trigger i { background: rgba(234,75,113,.12); color: #c43a5f; }
+.n8n-node.code i { background: rgba(255,109,90,.12); color: #d0533f; }
+.n8n-node.out i { background: rgba(0,200,150,.12); color: #008f6b; }
+.n8n-node small { display: block; color: var(--muted); font-size: .7rem; }
+.flow-arrow { color: var(--muted); font-size: .75rem; }
+.steps { list-style: none; counter-reset: s; display: grid; gap: .6rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: .6rem; font-size: .87rem; color: var(--text-secondary); }
+.steps li::before { content: counter(s); width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: .75rem; font-weight: 700; display: grid; place-items: center; }
+.steps strong { color: var(--ink); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8em; background: #f1efe9; padding: .1rem .35rem; border-radius: 4px; }
+pre.code { background: var(--code-bg); color: #d7dae0; border-radius: 10px; padding: .9rem 1rem; font-size: .74rem; overflow: auto; max-height: 340px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.seq { display: grid; gap: .45rem; font-size: .84rem; }
+.seq div { display: flex; gap: .6rem; align-items: center; color: var(--text-secondary); }
+.seq b { color: var(--ink); font-weight: 700; min-width: 86px; }
+
+/* Suggestions */
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.chip { padding: .35rem .8rem; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: .8rem; cursor: pointer; }
+.chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sugg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+.sugg { display: flex; flex-direction: column; gap: .45rem; }
+.sugg-head { display: flex; justify-content: space-between; gap: .5rem; align-items: flex-start; }
+.sugg h3 { font-size: .98rem; font-weight: 700; }
+.cat { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.sugg dl { display: grid; grid-template-columns: 70px 1fr; gap: .25rem .6rem; font-size: .8rem; }
+.sugg dt { color: var(--muted); }
+.sugg dd { color: var(--text-secondary); }
+.free-tag { font-size: .68rem; background: rgba(0,200,150,.12); color: #007a5c; padding: .1rem .45rem; border-radius: 999px; font-weight: 700; }
+
+footer { max-width: 1280px; margin: 2.5rem auto 0; padding: 1.5rem; border-top: 1px solid var(--border); font-size: .8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .pipeline { grid-template-columns: repeat(3, 1fr); }
+  .stage:nth-child(3)::after { display: none; }
+  .sugg-grid { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  .hero, .grid-2, .grid-2b, .grid-3 { grid-template-columns: 1fr; }
+  .funnel { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  main { padding: 1rem; }
+  .topbar-inner { padding: .6rem 1rem; }
+  .kpis, .pipeline { grid-template-columns: 1fr 1fr; }
+  .stage::after { display: none; }
+  .sugg-grid { grid-template-columns: 1fr; }
+  .sample { grid-template-columns: 1fr; }
+  .sample .arrow { display: none; }
+  .kpi-value { font-size: 1.35rem; }
+  .updated { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="back" href="/"><i class="fas fa-arrow-left" style="font-size:.8rem"></i> EL<span>.</span> Portfolio</a>
+    <div class="controls">
+      <span class="status-pill demo" id="statusPill"><span class="status-dot"></span><span id="statusText">Demo mode</span></span>
+      <span class="updated" id="updatedAt">Starting…</span>
+      <select class="select" id="intervalSel" aria-label="Refresh interval">
+        <option value="5000">Every 5s</option>
+        <option value="10000" selected>Every 10s</option>
+        <option value="30000">Every 30s</option>
+        <option value="60000">Every 60s</option>
+      </select>
+      <button class="btn" id="pauseBtn" type="button"><i class="fas fa-pause"></i> Pause</button>
+      <button class="btn" id="runBtn" type="button"><i class="fas fa-rotate"></i> Run now</button>
+      <button class="btn primary" id="connectBtn" type="button"><i class="fas fa-plug"></i> Connect n8n</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <div>
+      <div class="kicker">Data Automation Engineer · Portfolio Project</div>
+      <h1>Real-time Lead Pipeline Dashboard</h1>
+      <p>An n8n workflow pulls ad spend from Meta Ads and Google Ads plus leads from GoHighLevel CRM. It cleans the messy data, joins leads to campaigns and returns the KPIs below. The dashboard polls the workflow's webhook, so every refresh is a fresh pipeline run.</p>
+      <p class="hero-note">Sample clients, campaigns and contacts are fictional. Demo mode runs the same pipeline code as the n8n workflow, inside your browser.</p>
+    </div>
+    <div class="scenario">
+      <strong>Real-world scenario</strong>
+      <ul>
+        <li><i class="fas fa-building"></i><span>An agency runs paid ads for 3 local service clients: dental, auto care and plumbing.</span></li>
+        <li><i class="fas fa-triangle-exclamation"></i><span>Each platform reports its own lead count, CRM exports are messy, and nobody trusts the numbers.</span></li>
+        <li><i class="fas fa-bolt"></i><span>This pipeline makes the CRM the source of truth and refreshes cost per lead, bookings and ROAS continuously.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="card connect" id="connectPanel">
+    <div class="card-head"><h2><i class="fas fa-plug"></i> Connect your n8n workflow</h2><span class="card-sub">The URL is saved only in this browser.</span></div>
+    <p class="card-sub">Import <a href="/data-automation/n8n/lead-pipeline.workflow.json" download>lead-pipeline.workflow.json</a> into n8n, activate it, then paste the webhook's Production URL (ending in <code>/webhook/lead-pipeline-metrics</code>).</p>
+    <div class="connect-row">
+      <input id="urlInput" type="url" placeholder="https://your-n8n.example.com/webhook/lead-pipeline-metrics" aria-label="n8n webhook URL">
+      <button class="btn primary" id="saveUrlBtn" type="button"><i class="fas fa-link"></i> Connect</button>
+      <button class="btn" id="clearUrlBtn" type="button"><i class="fas fa-flask"></i> Use demo mode</button>
+    </div>
+    <div class="connect-msg" id="connectMsg"></div>
+  </div>
+
+  <div class="section-title"><h2>Pipeline run</h2><p id="runSummary">Extract → Clean → Transform → Analyze → Deliver</p></div>
+  <div class="pipeline" id="pipeline"></div>
+
+  <div class="section-title"><h2>Last 24 hours</h2><p>Deltas compare with the previous refresh</p></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid-2" style="margin-top:1rem">
+    <div class="card">
+      <div class="card-head"><h2>CRM leads per hour, by channel</h2>
+        <div class="legend"><span><i class="swatch" style="background:var(--series-meta)"></i>Meta Ads</span><span><i class="swatch" style="background:var(--series-google)"></i>Google Ads</span><span><i class="swatch" style="background:var(--series-organic)"></i>Organic</span></div>
+      </div>
+      <div class="chart-box"><canvas id="leadsChart" aria-label="Stacked bar chart of leads per hour by channel" role="img"></canvas></div>
+      <details class="table-view"><summary>Show as table</summary><div class="table-wrap" id="hourlyTable"></div></details>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Leads by channel</h2><span class="card-sub">CRM vs platform-reported</span></div>
+      <div id="channels"></div>
+      <h2 style="margin:1.1rem 0 .6rem">Paid funnel</h2>
+      <div class="funnel" id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:1rem">
+    <div class="card">
+      <div class="card-head"><h2>Campaign performance</h2><span class="card-sub">Click a column to sort</span></div>
+      <div class="table-wrap"><table id="campTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Ad spend per hour</h2><span class="card-sub" id="spendTotal"></span></div>
+      <div class="chart-box sm"><canvas id="spendChart" aria-label="Line chart of ad spend per hour" role="img"></canvas></div>
+      <h2 style="margin:1rem 0 .5rem">Insights from the Analyze step</h2>
+      <ul class="insights" id="insights"></ul>
+    </div>
+  </div>
+
+  <div class="section-title"><h2>Data cleaning</h2><p>What the Clean node fixed on this run</p></div>
+  <div class="grid-2b">
+    <div class="card">
+      <div class="score"><div><div class="card-sub">Data quality score</div><div class="score-num" id="scoreNum">–</div></div><div class="score-bar"><div id="scoreBar" style="width:0"></div></div></div>
+      <ul class="rules" id="rules"></ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Raw CRM record → clean record</h2><span class="card-sub">Samples from this run</span></div>
+      <div id="samples"></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:1rem">
+    <div class="card">
+      <div class="card-head"><h2><i class="fas fa-satellite-dish" style="color:var(--accent);font-size:.9rem"></i> Live lead feed</h2><span class="card-sub">Newest CRM leads after cleaning</span></div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Run log</h2><span class="card-sub">Each row is one webhook call</span></div>
+      <div class="table-wrap"><table class="runlog" id="runlog"></table></div>
+    </div>
+  </div>
+
+  <div class="section-title" id="n8n"><h2>The n8n workflow</h2><a class="btn primary" href="/data-automation/n8n/lead-pipeline.workflow.json" download><i class="fas fa-download"></i> Download workflow JSON</a></div>
+  <div class="card">
+    <div class="flow" aria-label="n8n workflow nodes, in order">
+      <div class="n8n-node trigger"><i class="fas fa-bolt"></i><div>Webhook<small>GET poll</small></div></div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="flow-col">
+        <div class="n8n-node code"><i class="fab fa-meta"></i><div>Extract: Meta Ads<small>insights by hour</small></div></div>
+        <div class="n8n-node code"><i class="fab fa-google"></i><div>Extract: Google Ads<small>GAQL report</small></div></div>
+        <div class="n8n-node code"><i class="fas fa-address-book"></i><div>Extract: GHL CRM<small>contacts</small></div></div>
+      </div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="n8n-node"><i class="fas fa-code-merge"></i><div>Merge<small>append 3 inputs</small></div></div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="n8n-node code"><i class="fas fa-broom"></i><div>Clean<small>dedupe · validate</small></div></div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="n8n-node code"><i class="fas fa-shuffle"></i><div>Transform<small>UTM join · facts</small></div></div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="n8n-node code"><i class="fas fa-chart-line"></i><div>Analyze<small>KPIs · insights</small></div></div>
+      <span class="flow-arrow"><i class="fas fa-arrow-right"></i></span>
+      <div class="n8n-node out"><i class="fas fa-reply"></i><div>Respond<small>JSON + CORS</small></div></div>
+    </div>
+    <div class="grid-3">
+      <div>
+        <h2 style="margin-bottom:.6rem">How real-time updating works</h2>
+        <div class="seq">
+          <div><b>Dashboard</b><span>sends <code>GET</code> to the webhook every 5–60 s</span></div>
+          <div><b>n8n</b><span>runs Extract → Clean → Transform → Analyze</span></div>
+          <div><b>Respond</b><span>returns one JSON payload in under a second</span></div>
+          <div><b>Dashboard</b><span>re-renders, highlights new leads and KPI changes</span></div>
+          <div><b>Paused tab</b><span>polling stops while the tab is hidden, saving executions</span></div>
+        </div>
+      </div>
+      <div>
+        <h2 style="margin-bottom:.6rem">Set it up in 5 steps</h2>
+        <ol class="steps">
+          <li><span><strong>Download</strong> the workflow JSON above.</span></li>
+          <li><span>In n8n, open <strong>Workflows → Import from File</strong>.</span></li>
+          <li><span><strong>Activate</strong> the workflow. It runs on sample data with no credentials.</span></li>
+          <li><span>Copy the webhook node's <strong>Production URL</strong> and paste it into <strong>Connect n8n</strong>.</span></li>
+          <li><span>For real data, swap the 3 extract nodes for <strong>HTTP Request</strong> nodes to the Meta, Google Ads and HighLevel APIs, keeping the same output fields.</span></li>
+        </ol>
+      </div>
+      <div>
+        <h2 style="margin-bottom:.6rem">Live JSON payload</h2>
+        <pre class="code" id="payload">Waiting for first run…</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" id="suggestions"><h2>Suggested data sources</h2><p>Other pipelines to build with the same Extract → Clean → Transform → Analyze pattern</p></div>
+  <div class="chips" id="chips"></div>
+  <div class="sugg-grid" id="suggGrid"></div>
+</main>
+
+<footer>
+  <span>Built by Eugine Lopez · n8n · JavaScript · Chart.js</span>
+  <span>Pipeline code: <code>data-automation/pipeline.js</code> · Workflow generator: <code>n8n/build_workflow.py</code></span>
+</footer>
+
+<script src="/data-automation/pipeline.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- helpers ---------- */
+  var COLORS = { 'Meta Ads': '#2a78d6', 'Google Ads': '#eb6834', 'Organic': '#1baf7a' };
+  var STORE_KEY = 'leadPipeline.n8nUrl';
+  function $(id) { return document.getElementById(id); }
+  function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function money(n, d) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d === undefined ? 0 : d, maximumFractionDigits: d === undefined ? 0 : d }); }
+  function pct(n, d) { return (Number(n || 0) * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+  function hourLabel(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':00'; }
+  function ago(ms) { var s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return s + 's ago'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm ago'; }
+  function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  var state = { url: load(STORE_KEY) || '', interval: 10000, paused: false, timer: null, prev: null, data: null, runs: [], seenFeed: {}, sort: { key: 'spend', dir: -1 }, charts: {}, running: false };
+
+  /* ---------- data fetch ---------- */
+  function fetchN8n(url) {
+    var ctrl = new AbortController();
+    var to = setTimeout(function () { ctrl.abort(); }, 10000);
+    return fetch(url, { cache: 'no-store', signal: ctrl.signal, headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        if (Array.isArray(j)) j = j[0];
+        if (!j || !j.kpis || !j.hourly || !j.pipeline) throw new Error('Response is not the lead-pipeline payload');
+        return j;
+      })
+      .finally(function () { clearTimeout(to); });
+  }
+
+  function animateStages() {
+    var nodes = document.querySelectorAll('.stage');
+    nodes.forEach(function (n) { n.classList.remove('done', 'running'); });
+    return new Promise(function (resolve) {
+      var i = 0;
+      (function step() {
+        if (i > 0) { nodes[i - 1].classList.remove('running'); nodes[i - 1].classList.add('done'); }
+        if (i >= nodes.length) return resolve();
+        nodes[i].classList.add('running');
+        i++;
+        setTimeout(step, 140);
+      })();
+    });
+  }
+
+  function tick() {
+    if (state.running) return;
+    state.running = true;
+    var started = performance.now();
+    var anim = state.data ? animateStages() : Promise.resolve();
+    var timed = function (r) { r.latency = Math.max(1, Math.round(performance.now() - started)); return r; };
+    var get = state.url
+      ? fetchN8n(state.url).then(function (d) { d.source = 'n8n'; return timed({ data: d }); }, function (err) {
+          return timed({ data: window.LeadPipeline.runPipelineLocally(Date.now()), error: err, fallback: true });
+        })
+      : Promise.resolve().then(function () { return timed({ data: window.LeadPipeline.runPipelineLocally(Date.now()) }); });
+    Promise.all([get, anim]).then(function (res) {
+      render(res[0]);
+    }).catch(function (e) { console.error(e); }).finally(function () { state.running = false; schedule(); });
+  }
+
+  function schedule() {
+    clearTimeout(state.timer);
+    if (state.paused) return;
+    state.timer = setTimeout(function () { if (document.hidden) schedule(); else tick(); }, state.interval);
+  }
+
+  /* ---------- render ---------- */
+  function render(r) {
+    var d = r.data;
+    state.prev = state.data;
+    state.data = d;
+    renderStatus(r);
+    renderPipeline(d, r);
+    renderKpis(d.kpis, state.prev && state.prev.kpis);
+    renderLeadsChart(d.hourly);
+    renderSpendChart(d.hourly, d.kpis);
+    renderChannels(d.channels);
+    renderFunnel(d.funnel);
+    renderCampaigns(d.campaigns);
+    renderInsights(d.insights);
+    renderQuality(d.quality);
+    renderSamples(d.samples);
+    renderFeed(d.feed);
+    logRun(d, r);
+    var shown = JSON.parse(JSON.stringify(d));
+    shown.hourly = shown.hourly.slice(-2); shown.campaigns = shown.campaigns.slice(0, 2); shown.feed = shown.feed.slice(0, 2); shown.samples = '[…' + d.samples.length + ' samples]';
+    $('payload').textContent = JSON.stringify(shown, null, 2).slice(0, 4000);
+  }
+
+  function renderStatus(r) {
+    var pill = $('statusPill');
+    pill.className = 'status-pill ' + (r.fallback ? 'fallback' : r.data.source === 'n8n' ? 'live' : 'demo');
+    $('statusText').textContent = r.fallback ? 'n8n unreachable · demo data' : r.data.source === 'n8n' ? 'Live · n8n' : 'Demo · simulated n8n run';
+    $('updatedAt').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    var msg = $('connectMsg');
+    if (r.fallback) { msg.className = 'connect-msg err'; msg.textContent = 'Could not reach the webhook (' + r.error.message + '). Check that the workflow is active and CORS allows this site. Showing demo data meanwhile.'; }
+    else if (r.data.source === 'n8n') { msg.className = 'connect-msg ok'; msg.textContent = 'Connected. Last response in ' + r.latency + ' ms.'; }
+  }
+
+  var STAGE_ICONS = { extract: 'fa-download', clean: 'fa-broom', transform: 'fa-shuffle', analyze: 'fa-chart-line', deliver: 'fa-tower-broadcast' };
+  function renderPipeline(d, r) {
+    var stages = d.pipeline.concat([{ key: 'deliver', label: 'Deliver', rows: d.campaigns.length + d.channels.length, detail: (d.source === 'n8n' ? 'Webhook → dashboard' : 'In-browser run') + ' · ' + r.latency + ' ms round trip', ms: null }]);
+    var el = $('pipeline');
+    var first = !el.children.length;
+    if (first) el.innerHTML = stages.map(function (s) { return '<div class="stage done" data-k="' + s.key + '"></div>'; }).join('');
+    stages.forEach(function (s, i) {
+      el.children[i].innerHTML =
+        '<div class="stage-top"><span class="stage-icon"><i class="fas ' + STAGE_ICONS[s.key] + '"></i></span><span class="stage-name">' + esc(s.label) + '</span></div>' +
+        (s.ms !== null && s.ms !== undefined ? '<span class="stage-ms">' + esc(s.ms) + ' ms</span>' : '') +
+        '<div class="stage-rows">' + num(s.rows) + '<span class="stage-detail"> ' + (s.key === 'analyze' ? 'insights' : s.key === 'transform' ? 'facts' : s.key === 'deliver' ? 'series' : 'rows') + '</span></div>' +
+        '<div class="stage-detail">' + esc(s.detail) + '</div>';
+    });
+    var total = d.pipeline.reduce(function (t, s) { return t + (s.ms || 0); }, 0);
+    $('runSummary').textContent = 'Run #' + (state.runs.length + 1) + ' · ' + total + ' ms in pipeline · generated ' + new Date(d.generatedAt).toLocaleTimeString();
+  }
+
+  function delta(cur, prev, fmt, unit) {
+    if (prev === undefined || prev === null) return { cls: '', text: 'first run' };
+    var diff = cur - prev;
+    if (Math.abs(diff) < 1e-9) return { cls: '', text: 'no change' };
+    return { cls: diff > 0 ? 'up' : 'down', text: (diff > 0 ? '+' : '−') + fmt(Math.abs(diff)) + (unit || '') + ' since last refresh' };
+  }
+  function renderKpis(k, p) {
+    p = p || {};
+    var items = [
+      { key: 'spend', label: 'Ad spend', icon: 'fa-wallet', value: money(k.spend), d: delta(k.spend, p.spend, function (x) { return money(x, 2); }) },
+      { key: 'leads', label: 'CRM leads', icon: 'fa-user-plus', value: num(k.leads), d: delta(k.leads, p.leads, num), sub: num(k.paidLeads) + ' paid' },
+      { key: 'cpl', label: 'Cost per lead', icon: 'fa-tag', value: money(k.cpl, 2), d: delta(k.cpl, p.cpl, function (x) { return money(x, 2); }), invert: true },
+      { key: 'booked', label: 'Booked appointments', icon: 'fa-calendar-check', value: num(k.booked), d: delta(k.booked, p.booked, num) },
+      { key: 'bookingRate', label: 'Booking rate', icon: 'fa-percent', value: pct(k.bookingRate), d: delta(k.bookingRate * 100, p.bookingRate === undefined ? undefined : p.bookingRate * 100, function (x) { return x.toFixed(1); }, ' pts') },
+      { key: 'roas', label: 'ROAS', icon: 'fa-sack-dollar', value: k.roas.toFixed(2) + 'x', d: delta(k.roas, p.roas, function (x) { return x.toFixed(2); }, 'x'), sub: money(k.revenue) + ' booked' },
+    ];
+    var el = $('kpis');
+    if (!el.children.length) el.innerHTML = items.map(function (i) { return '<div class="card kpi" data-k="' + i.key + '"></div>'; }).join('');
+    items.forEach(function (i, idx) {
+      var cls = i.d.cls;
+      if (i.invert && cls) cls = cls === 'up' ? 'down' : 'up';
+      var card = el.children[idx];
+      card.innerHTML = '<div class="kpi-label"><i class="fas ' + i.icon + '"></i>' + i.label + '</div><div class="kpi-value">' + i.value + '</div>' +
+        '<div class="kpi-delta ' + cls + '">' + esc(i.d.text) + (i.sub ? ' · ' + esc(i.sub) : '') + '</div>';
+      if (i.d.cls) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+    });
+  }
+
+  var gridColor = '#ecebe8', tickColor = '#6b6a66';
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+  Chart.defaults.color = tickColor;
+  function baseOpts(stacked, yFmt) {
+    return {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0d0d0d', padding: 10, cornerRadius: 8, titleFont: { weight: '700' }, callbacks: {} } },
+      scales: {
+        x: { stacked: stacked, grid: { display: false }, border: { color: gridColor }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { stacked: stacked, beginAtZero: true, grid: { color: gridColor }, border: { display: false }, ticks: { precision: 0, callback: yFmt } },
+      },
+    };
+  }
+  function renderLeadsChart(hourly) {
+    var labels = hourly.map(function (h) { return hourLabel(h.start); });
+    var ds = ['Meta Ads', 'Google Ads', 'Organic'].map(function (ch) {
+      return { label: ch, data: hourly.map(function (h) { return h.leads[ch]; }), backgroundColor: COLORS[ch], borderColor: '#ffffff', borderWidth: { top: 2, bottom: 0, left: 0, right: 0 }, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 24, categoryPercentage: .8 };
+    });
+    var c = state.charts.leads;
+    if (!c) {
+      var o = baseOpts(true);
+      o.plugins.tooltip.callbacks.footer = function (items) { return 'Total: ' + items.reduce(function (s, i) { return s + i.parsed.y; }, 0) + ' leads'; };
+      state.charts.leads = new Chart($('leadsChart'), { type: 'bar', data: { labels: labels, datasets: ds }, options: o });
+    } else {
+      c.data.labels = labels;
+      c.data.datasets.forEach(function (d, i) { d.data = ds[i].data; });
+      c.update();
+    }
+    $('hourlyTable').innerHTML = '<table><thead><tr><th>Hour</th><th class="num">Meta Ads</th><th class="num">Google Ads</th><th class="num">Organic</th><th class="num">Spend</th><th class="num">Booked</th></tr></thead><tbody>' +
+      hourly.slice().reverse().map(function (h) { return '<tr><td>' + hourLabel(h.start) + '</td><td class="num">' + h.leads['Meta Ads'] + '</td><td class="num">' + h.leads['Google Ads'] + '</td><td class="num">' + h.leads.Organic + '</td><td class="num">' + money(h.spend, 2) + '</td><td class="num">' + h.booked + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  function renderSpendChart(hourly, k) {
+    var labels = hourly.map(function (h) { return hourLabel(h.start); });
+    var data = hourly.map(function (h) { return h.spend; });
+    $('spendTotal').textContent = money(k.spend, 2) + ' total · current hour still filling';
+    var c = state.charts.spend;
+    if (!c) {
+      var o = baseOpts(false, function (v) { return '$' + v; });
+      o.plugins.tooltip.callbacks.label = function (i) { return ' Spend: ' + money(i.parsed.y, 2); };
+      state.charts.spend = new Chart($('spendChart'), { type: 'line', data: { labels: labels, datasets: [{ label: 'Ad spend', data: data, borderColor: '#6250d6', backgroundColor: 'rgba(98,80,214,.10)', fill: true, borderWidth: 2, tension: .3, pointRadius: function (ctx) { return ctx.dataIndex === ctx.dataset.data.length - 1 ? 4 : 0; }, pointBackgroundColor: '#6250d6', pointBorderColor: '#ffffff', pointBorderWidth: 2, pointHoverRadius: 5 }] }, options: o });
+    } else {
+      c.data.labels = labels; c.data.datasets[0].data = data; c.update();
+    }
+  }
+  function renderChannels(channels) {
+    var max = Math.max.apply(null, channels.map(function (c) { return c.leads; }).concat([1]));
+    $('channels').innerHTML = channels.map(function (c) {
+      var meta = c.spend ? money(c.spend) + ' spend · ' + (c.cpl !== null ? money(c.cpl, 2) + ' CPL' : '–') + ' · ' + (c.roas !== null ? c.roas.toFixed(1) + 'x ROAS' : '') + ' · platform says ' + c.platformLeads : 'No ad spend · ' + money(c.revenue) + ' booked';
+      return '<div class="channel-row"><div class="channel-name"><i class="swatch" style="background:' + COLORS[c.channel] + '"></i>' + esc(c.channel) + '</div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + (c.leads / max * 100) + '%;background:' + COLORS[c.channel] + '"></div><span class="bar-val">' + c.leads + '</span></div>' +
+        '<div class="channel-meta">' + esc(meta) + '</div></div>';
+    }).join('');
+  }
+  function renderFunnel(f) {
+    var rateNames = ['', 'CTR', 'Lead rate', 'Booking rate'];
+    $('funnel').innerHTML = f.map(function (s, i) {
+      var rate = i ? '<div class="funnel-rate"><i class="fas fa-arrow-right"></i> ' + rateNames[i] + ' ' + pct(f[i - 1].value ? s.value / f[i - 1].value : 0) + '</div>' : '<div class="funnel-rate">&nbsp;</div>';
+      return '<div class="funnel-step"><div class="v">' + num(s.value) + '</div><div class="l">' + esc(s.stage) + '</div>' + rate + '</div>';
+    }).join('');
+  }
+
+  var FLAGS = {
+    top: '<span class="flag good"><i class="fas fa-circle-check"></i>Top ROAS</span>',
+    'high-cpl': '<span class="flag warning"><i class="fas fa-triangle-exclamation"></i>High CPL</span>',
+    'no-leads': '<span class="flag critical"><i class="fas fa-circle-xmark"></i>No leads</span>',
+  };
+  var COLS = [
+    { key: 'campaign', label: 'Campaign' }, { key: 'spend', label: 'Spend', num: true }, { key: 'leads', label: 'Leads', num: true },
+    { key: 'cpl', label: 'CPL', num: true }, { key: 'bookingRate', label: 'Booked %', num: true }, { key: 'roas', label: 'ROAS', num: true }, { key: 'flag', label: 'Status' },
+  ];
+  function renderCampaigns(rows) {
+    var s = state.sort;
+    var sorted = rows.slice().sort(function (a, b) {
+      var x = a[s.key], y = b[s.key];
+      if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y) : x - y) * s.dir;
+    });
+    $('campTable').innerHTML = '<thead><tr>' + COLS.map(function (c) {
+      return '<th class="sortable' + (c.num ? ' num' : '') + '" data-key="' + c.key + '">' + c.label + (s.key === c.key ? (s.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>' + sorted.map(function (r) {
+      return '<tr><td><div class="camp-name"><i class="swatch" style="background:' + COLORS[r.channel] + ';margin-right:.4rem"></i>' + esc(r.campaign) + '</div><div class="camp-client">' + esc(r.client) + ' · ' + esc(r.channel) + '</div></td>' +
+        '<td class="num">' + money(r.spend) + '</td><td class="num">' + r.leads + '</td><td class="num">' + (r.cpl !== null ? money(r.cpl, 2) : '–') + '</td>' +
+        '<td class="num">' + pct(r.bookingRate, 0) + '</td><td class="num">' + (r.roas !== null ? r.roas.toFixed(1) + 'x' : '–') + '</td><td>' + (FLAGS[r.flag] || '') + '</td></tr>';
+    }).join('') + '</tbody>';
+  }
+  $('campTable').addEventListener('click', function (e) {
+    var th = e.target.closest('th[data-key]');
+    if (!th) return;
+    var k = th.getAttribute('data-key');
+    state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : (k === 'campaign' ? 1 : -1) };
+    renderCampaigns(state.data.campaigns);
+  });
+
+  var LVL = { good: ['fa-circle-check', 'Opportunity'], warning: ['fa-triangle-exclamation', 'Warning'], critical: ['fa-circle-xmark', 'Critical'], info: ['fa-circle-info', 'Note'] };
+  function renderInsights(list) {
+    $('insights').innerHTML = list.map(function (i) {
+      var l = LVL[i.level] || LVL.info;
+      return '<li class="' + esc(i.level) + '"><i class="fas ' + l[0] + '"></i><span><span class="lvl">' + esc(i.title || l[1]) + ':</span>' + esc(i.text) + '</span></li>';
+    }).join('');
+  }
+
+  function renderQuality(q) {
+    $('scoreNum').textContent = q.score + '%';
+    $('scoreBar').style.width = q.score + '%';
+    var rules = [
+      ['fa-database', 'Raw rows extracted', q.rawRows],
+      ['fa-clone', 'Duplicates removed (ads + CRM)', q.duplicatesRemoved],
+      ['fa-vial', 'Test leads removed', q.testLeadsRemoved],
+      ['fa-at', 'Emails trimmed / lower-cased', q.emailsNormalized],
+      ['fa-ban', 'Invalid emails nulled', q.invalidEmails],
+      ['fa-phone', 'Phones normalized to E.164', q.phonesNormalized],
+      ['fa-calendar', 'Dates parsed from mixed formats', q.datesParsed],
+      ['fa-tags', 'Source labels mapped to channels', q.sourcesMapped],
+      ['fa-i-cursor', 'Campaign names standardized', q.campaignNamesFixed],
+      ['fa-coins', 'Google cost_micros converted', q.microsConverted],
+      ['fa-circle-half-stroke', 'Null Meta spend filled', q.nullSpendFilled],
+      ['fa-check-double', 'Clean rows passed on', q.cleanRows],
+    ];
+    $('rules').innerHTML = rules.map(function (r) { return '<li><span class="r-label"><i class="fas ' + r[0] + '"></i>' + r[1] + '</span><span>' + num(r[2]) + '</span></li>'; }).join('');
+  }
+  function renderSamples(samples) {
+    var pickRaw = function (r) { return { firstName: r.firstName, lastName: r.lastName, email: r.email, phone: r.phone, source: r.source, dateAdded: r.dateAdded, utm_campaign: r.customFields && r.customFields.utm_campaign, value: r.opportunity && r.opportunity.monetaryValue }; };
+    var pickClean = function (l) { return { name: l.name, email: l.email, phone: l.phone, channel: l.channel, ts: new Date(l.ts).toISOString(), utm: l.utm, value: l.value }; };
+    // Show one of each outcome when available: a fixed record, a duplicate, a test lead.
+    var rank = function (s) { return typeof s.result !== 'string' ? 0 : s.result === 'Removed: duplicate' ? 1 : 2; };
+    var picked = [0, 1, 2].map(function (k) { return samples.filter(function (s) { return rank(s) === k; })[0]; }).filter(Boolean);
+    samples.forEach(function (s) { if (picked.length < 3 && picked.indexOf(s) < 0) picked.push(s); });
+    $('samples').innerHTML = picked.map(function (s) {
+      var right = typeof s.result === 'string' ? '<div class="removed"><i class="fas fa-trash-can"></i> ' + esc(s.result) + '</div>' : '<pre>' + esc(JSON.stringify(pickClean(s.result), null, 1)) + '</pre>';
+      return '<div class="sample"><div><h4>Raw from GHL</h4><pre>' + esc(JSON.stringify(pickRaw(s.raw), null, 1)) + '</pre><div class="issues">' + s.issues.map(function (i) { return '<span class="issue">' + esc(i) + '</span>'; }).join('') + '</div></div>' +
+        '<div class="arrow"><i class="fas fa-arrow-right"></i></div><div><h4>After Clean node</h4>' + right + '</div></div>';
+    }).join('') || '<p class="card-sub">No messy records on this run.</p>';
+  }
+  function renderFeed(feed) {
+    var first = !Object.keys(state.seenFeed).length;
+    $('feed').innerHTML = feed.map(function (l) {
+      var key = l.name + l.ts;
+      var isNew = !first && !state.seenFeed[key];
+      state.seenFeed[key] = true;
+      return '<li class="' + (isNew ? 'flash' : '') + '"><i class="swatch" style="background:' + COLORS[l.channel] + ';margin-top:.4rem"></i><div><div class="who">' + esc(l.name) + (isNew ? ' <span class="free-tag">NEW</span>' : '') + '</div>' +
+        '<div class="what">' + esc(l.campaign) + ' · ' + esc(l.client) + '</div>' + (l.booked ? '<span class="booked-tag"><i class="fas fa-calendar-check"></i>Booked · ' + money(l.value) + '</span>' : '') + '</div>' +
+        '<div class="when" data-ts="' + l.ts + '">' + ago(l.ts) + '<br>' + esc(l.channel) + '</div></li>';
+    }).join('');
+  }
+  function logRun(d, r) {
+    state.runs.unshift({ at: new Date(), source: r.fallback ? 'demo (fallback)' : d.source, rows: d.quality.rawRows, ms: r.latency, leads: d.kpis.leads });
+    state.runs = state.runs.slice(0, 8);
+    $('runlog').innerHTML = '<thead><tr><th>Time</th><th>Source</th><th class="num">Raw rows</th><th class="num">Leads</th><th class="num">Round trip</th></tr></thead><tbody>' +
+      state.runs.map(function (x) { return '<tr><td>' + x.at.toLocaleTimeString() + '</td><td>' + esc(x.source) + '</td><td class="num">' + num(x.rows) + '</td><td class="num">' + num(x.leads) + '</td><td class="num">' + x.ms + ' ms</td></tr>'; }).join('') + '</tbody>';
+  }
+  setInterval(function () { document.querySelectorAll('.when[data-ts]').forEach(function (el) { el.firstChild.textContent = ago(+el.getAttribute('data-ts')); }); }, 5000);
+
+  /* ---------- suggested data sources ---------- */
+  var SUGG = [
+    { cat: 'Marketing', name: 'Meta Ads Insights API', fields: 'spend, impressions, clicks, leads by campaign/hour', node: 'HTTP Request (Graph API credential)', idea: 'Hourly cost-per-lead monitor with budget-pacing alerts to Slack.' },
+    { cat: 'Marketing', name: 'Google Ads API (GAQL)', fields: 'cost_micros, clicks, conversions, search terms', node: 'HTTP Request + Google OAuth2', idea: 'Wasted-spend report on search terms with no conversions.' },
+    { cat: 'Marketing', name: 'GoHighLevel CRM', fields: 'contacts, opportunities, pipeline stages, appointments', node: 'HighLevel node', idea: 'Lead-to-booking funnel and speed-to-lead tracking per client.' },
+    { cat: 'Marketing', name: 'CallRail', fields: 'calls, duration, tracking number, source, recordings', node: 'HTTP Request', idea: 'Call attribution plus missed-call follow-up automation.' },
+    { cat: 'Marketing', name: 'Google Analytics 4', fields: 'sessions, events, conversions, landing pages', node: 'Google Analytics node', idea: 'Landing page conversion trends joined with ad spend.' },
+    { cat: 'Sales & Finance', name: 'Stripe', fields: 'charges, subscriptions, refunds, failed payments', node: 'Stripe node / Stripe Trigger', idea: 'Real-time MRR and churn dashboard with dunning alerts.' },
+    { cat: 'Sales & Finance', name: 'Shopify Admin API', fields: 'orders, line items, customers, refunds', node: 'Shopify node', idea: 'Daily revenue, AOV and refund-rate pipeline into Postgres.' },
+    { cat: 'Sales & Finance', name: 'QuickBooks Online', fields: 'invoices, payments, expenses', node: 'QuickBooks node', idea: 'Accounts-receivable aging report emailed every Monday.' },
+    { cat: 'Operations', name: 'Google Sheets trackers', fields: 'manual team data, often messy', node: 'Google Sheets node', idea: 'Validate and load team spreadsheets into a clean warehouse table.' },
+    { cat: 'Operations', name: 'Postgres / MySQL', fields: 'application tables', node: 'Postgres / MySQL nodes', idea: 'Incremental ELT using an updated_at watermark.' },
+    { cat: 'Operations', name: 'GitHub / Jira', fields: 'issues, pull requests, cycle time', node: 'GitHub / Jira nodes', idea: 'Engineering delivery metrics: lead time and PR review time.' },
+    { cat: 'Operations', name: 'Zendesk / help desk', fields: 'tickets, status, SLA timestamps', node: 'Zendesk node', idea: 'SLA breach prediction and escalation alerts.' },
+    { cat: 'Cloud & Big Data', name: 'AWS S3 file drops', fields: 'CSV / Parquet batches', node: 'AWS S3 node', idea: 'Schema-validate new files, then trigger a Spark job for heavy processing.' },
+    { cat: 'Cloud & Big Data', name: 'Alibaba Cloud OSS + DataWorks', fields: 'objects, workflow run status', node: 'HTTP Request (Alibaba Cloud API)', idea: 'Trigger DataWorks workflows and post run results to chat.' },
+    { cat: 'Cloud & Big Data', name: 'Form & booking webhooks', fields: 'Typeform, Calendly, Jotform events', node: 'Webhook trigger', idea: 'Event-driven pipeline that updates dashboards the moment a form lands.' },
+    { cat: 'Public / Free', free: true, name: 'Open-Meteo weather API', fields: 'hourly temperature, rain, wind (no API key)', node: 'HTTP Request', idea: 'Correlate freezing nights with emergency plumbing leads.' },
+    { cat: 'Public / Free', free: true, name: 'Frankfurter exchange rates', fields: 'daily FX rates (no API key)', node: 'HTTP Request', idea: 'Normalize multi-currency revenue to USD or PHP.' },
+    { cat: 'Public / Free', free: true, name: 'NYC TLC trip records', fields: 'millions of taxi trips as Parquet', node: 'HTTP Request + S3', idea: 'Big-data practice: batch clean with PySpark, summarize in n8n.' },
+    { cat: 'Public / Free', free: true, name: 'World Bank Indicators API', fields: 'GDP, population, inflation by country', node: 'HTTP Request', idea: 'Country comparison dashboard refreshed monthly.' },
+    { cat: 'Public / Free', free: true, name: 'PSA OpenSTAT (Philippines)', fields: 'prices, labor, population statistics', node: 'HTTP Request / CSV import', idea: 'Local economic indicators tracker for Philippine regions.' },
+  ];
+  var activeCat = 'All';
+  function renderSugg() {
+    var cats = ['All'].concat(SUGG.map(function (s) { return s.cat; }).filter(function (c, i, a) { return a.indexOf(c) === i; }));
+    $('chips').innerHTML = cats.map(function (c) { return '<button type="button" class="chip' + (c === activeCat ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + ' <span style="opacity:.6">' + (c === 'All' ? SUGG.length : SUGG.filter(function (s) { return s.cat === c; }).length) + '</span></button>'; }).join('');
+    $('suggGrid').innerHTML = SUGG.filter(function (s) { return activeCat === 'All' || s.cat === activeCat; }).map(function (s) {
+      return '<div class="card sugg"><div class="sugg-head"><h3>' + esc(s.name) + '</h3>' + (s.free ? '<span class="free-tag">FREE</span>' : '') + '</div><span class="cat">' + esc(s.cat) + '</span>' +
+        '<dl><dt>Data</dt><dd>' + esc(s.fields) + '</dd><dt>n8n node</dt><dd>' + esc(s.node) + '</dd><dt>Build</dt><dd>' + esc(s.idea) + '</dd></dl></div>';
+    }).join('');
+  }
+  $('chips').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; activeCat = b.getAttribute('data-cat'); renderSugg(); });
+  renderSugg();
+
+  /* ---------- controls ---------- */
+  $('intervalSel').addEventListener('change', function (e) { state.interval = +e.target.value; schedule(); });
+  $('pauseBtn').addEventListener('click', function () {
+    state.paused = !state.paused;
+    this.innerHTML = state.paused ? '<i class="fas fa-play"></i> Resume' : '<i class="fas fa-pause"></i> Pause';
+    if (state.paused) clearTimeout(state.timer); else schedule();
+  });
+  $('runBtn').addEventListener('click', function () { clearTimeout(state.timer); tick(); });
+  $('connectBtn').addEventListener('click', function () { $('connectPanel').classList.toggle('open'); $('urlInput').value = state.url; if ($('connectPanel').classList.contains('open')) $('urlInput').focus(); });
+  $('saveUrlBtn').addEventListener('click', function () {
+    var v = $('urlInput').value.trim();
+    var msg = $('connectMsg');
+    if (!/^https?:\/\//i.test(v)) { msg.className = 'connect-msg err'; msg.textContent = 'Enter the full webhook URL, starting with https://'; return; }
+    state.url = v; store(STORE_KEY, v);
+    msg.className = 'connect-msg'; msg.textContent = 'Connecting…';
+    clearTimeout(state.timer); tick();
+  });
+  $('clearUrlBtn').addEventListener('click', function () {
+    state.url = ''; store(STORE_KEY, null); $('urlInput').value = '';
+    var msg = $('connectMsg'); msg.className = 'connect-msg'; msg.textContent = 'Using demo mode: the pipeline runs in your browser.';
+    clearTimeout(state.timer); tick();
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !state.paused && !state.running) { clearTimeout(state.timer); tick(); } });
+
+  tick();
+})();
+</script>
+</body>
+</html>

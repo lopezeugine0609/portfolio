@@ -1096,6 +1096,20 @@
     <div class="projects-grid">
 
         <div class="project-card">
+            <div class="project-kicker">Data Automation · n8n · Real-time Dashboard</div>
+            <div class="project-title">Real-time Lead Pipeline Dashboard</div>
+            <p class="project-desc">
+                An n8n workflow extracts ad data from Meta Ads and Google Ads plus leads from GoHighLevel CRM. It cleans the data (dedupes, normalizes emails, phones and dates, removes test leads), joins leads to campaigns through a UTM lookup and analyzes cost per lead, booking rate and ROAS. A live dashboard polls the workflow's webhook so the numbers update in near real time.
+            </p>
+            <a class="project-view-btn" href="/data-automation" style="text-decoration:none">
+                <i class="fas fa-chart-line"></i> Open Live Dashboard
+            </a>
+            <div class="project-stack">
+                <span>n8n</span><span>Webhooks</span><span>JavaScript ETL</span><span>Meta Ads</span><span>Google Ads</span><span>GoHighLevel</span><span>Chart.js</span><span>Data Cleaning</span>
+            </div>
+        </div>
+
+        <div class="project-card">
             <div class="project-kicker">Workflow Automation · n8n · AI · HubSpot</div>
             <div class="project-title">Meeting Audio Intelligence &amp; CRM Action Router</div>
             <p class="project-desc">
@@ -1138,7 +1152,7 @@
         </div>
 
         <div class="project-card">
-            <div class="project-kicker">Side Project · GoHighLevel · Lost Leads</div>
+            <div class="project-kicker">MetaMedia · GoHighLevel · Lost Leads</div>
             <div class="project-title">Lost Leads &amp; Dentistry Appointment Automation</div>
             <p class="project-desc">
                 Built GoHighLevel automation flows for dental appointment follow-up and lost-lead recovery. The workflow organizes contacts, appointment status, missed opportunities, follow-up tasks, and internal alerts so the team can respond faster and reduce unworked leads.
@@ -1152,7 +1166,7 @@
         </div>
 
         <div class="project-card">
-            <div class="project-kicker">Side Project · GoHighLevel · Service Appointments</div>
+            <div class="project-kicker">MetaMedia · GoHighLevel · Service Appointments</div>
             <div class="project-title">Car Care Appointment Automation</div>
             <p class="project-desc">
                 Created a GoHighLevel appointment automation concept for a car care service flow, covering lead capture, appointment booking, status updates, reminders, CRM tagging, and team notifications for service follow-up.
@@ -1163,7 +1177,7 @@
         </div>
 
         <div class="project-card">
-            <div class="project-kicker">Side Project · GoHighLevel · Local Services</div>
+            <div class="project-kicker">MetaMedia · GoHighLevel · Local Services</div>
             <div class="project-title">Plumber Appointment Automation</div>
             <p class="project-desc">
                 Designed a GoHighLevel automation flow for plumber appointment requests, including form intake, CRM pipeline movement, lead assignment, appointment reminders, missed-lead follow-up, and notification routing for urgent service inquiries.
@@ -1264,11 +1278,39 @@
                 </div>
                 <div class="exp-location">Philippines</div>
                 <ul class="exp-ul">
-                    <li>Building Machine Learning workflows and data pipelines using Apache Airflow and MLflow on AWS</li>
-                    <li>Performing Big Data preprocessing at scale with Apache Hadoop and PySpark for ML model training datasets</li>
-                    <li>Developing and experimenting in JupyterLab for data exploration, model prototyping, and analysis</li>
-                    <li>Working with AWS services (S3, Dataworks) for scalable data storage, ingestion, and processing</li>
+                    <li>Building Machine Learning workflows and data pipelines on AWS, orchestrated with Apache Airflow</li>
+                    <li>Tracking experiments, parameters, metrics, and model versions with MLflow to keep ML runs reproducible</li>
+                    <li>Processing and transforming large-scale datasets with Apache Spark (PySpark) on Hadoop to prepare ML training data</li>
+                    <li>Designing and building data workflows in Alibaba Cloud DataWorks Data Studio, linking ingestion, transformation, and model training steps</li>
+                    <li>Developing in JupyterLab for data exploration, feature engineering, model prototyping, and analysis</li>
+                    <li>Using AWS S3 and Alibaba Cloud DataWorks for scalable data storage, ingestion, and processing</li>
+                    <li>Carried out a data migration from AWS to Alibaba Cloud, moving datasets and pipeline workflows into DataWorks and validating data completeness and accuracy after cutover</li>
                 </ul>
+                <div class="project-stack" style="margin-top: 14px;">
+                    <span>Apache Spark</span><span>PySpark</span><span>AWS</span><span>MLflow</span><span>Alibaba Cloud DataWorks</span><span>Data Studio</span><span>JupyterLab</span><span>Airflow</span><span>Hadoop</span><span>Data Migration</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MetaMedia -->
+        <div class="exp-item">
+            <div class="exp-card">
+                <div class="exp-meta">
+                    <div>
+                        <div class="exp-company">MetaMedia</div>
+                        <div class="exp-title">Backend Engineer &amp; AI Automation Engineer</div>
+                    </div>
+                    <span class="exp-duration">Freelance</span>
+                </div>
+                <div class="exp-location">Remote · LionsFunnel</div>
+                <ul class="exp-ul">
+                    <li>Built GoHighLevel CRM automations for appointment booking, reminders, pipeline movement, and lost-lead recovery for dental, car care, and plumbing clients</li>
+                    <li>Worked with Meta Ads and Google Ads lead sources, routing incoming leads into GoHighLevel pipelines for fast follow-up and campaign reporting</li>
+                    <li>Developed backend services and AI-driven automations that tag and assign leads, trigger follow-ups, and send internal team alerts</li>
+                </ul>
+                <div class="project-stack" style="margin-top: 14px;">
+                    <span>GoHighLevel</span><span>Meta Ads</span><span>Google Ads</span><span>CRM Automation</span><span>AI Automation</span><span>Backend</span>
+                </div>
             </div>
         </div>
 
@@ -1372,6 +1414,8 @@
             </div>
             <div class="tags">
                 <span class="tag">GoHighLevel</span>
+                <span class="tag">Meta Ads</span>
+                <span class="tag">Google Ads</span>
                 <span class="tag">CRM Workflows</span>
                 <span class="tag">Tags &amp; Segmentation</span>
                 <span class="tag">Customer Journeys</span>
